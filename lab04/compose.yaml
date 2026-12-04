@@ -1,0 +1,33 @@
+x-rabbitmq-env: &rabbitmq-env
+  RABBITMQ_USER: lab04
+  RABBITMQ_PASSWORD: lab04-demo-local
+
+services:
+  rabbitmq:
+    image: rabbitmq:4.1-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: lab04
+      RABBITMQ_DEFAULT_PASS: lab04-demo-local
+    healthcheck:
+      test: [CMD, rabbitmq-diagnostics, -q, check_port_connectivity]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+  api:
+    build:
+      context: .
+      target: api
+    environment: *rabbitmq-env
+    ports:
+      - '127.0.0.1:8080:8080'
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+  worker:
+    build:
+      context: .
+      target: worker
+    environment: *rabbitmq-env
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
